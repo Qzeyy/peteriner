@@ -1,7 +1,14 @@
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// Veritabanı: bağlantı dizesi appsettings.json içindeki "DefaultConnection"dan okunur.
+builder.Services.AddDbContext<UygulamaDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
 
