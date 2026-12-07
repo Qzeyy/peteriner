@@ -35,10 +35,13 @@ public class EvcilHayvan
     [Display(Name = "Fotoğraf")]
     public string? FotografYolu { get; set; }
 
-    // Hayvanın sahibi. Kullanıcı sistemi (Identity) eklenince gerçek kullanıcıya bağlanacak.
+    // Hayvanın sahibi (Kullanici tablosuna yabancı anahtar).
     // Formdan gelmez, sistem giriş yapan kullanıcıdan doldurur; bu yüzden form doğrulamasına girmez.
     [ValidateNever]
     public string SahipId { get; set; } = string.Empty;
+
+    [ValidateNever]
+    public Kullanici? Sahip { get; set; }
 
     public ICollection<AsiKaydi> AsiKayitlari { get; set; } = new List<AsiKaydi>();
 

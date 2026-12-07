@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +12,34 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<UygulamaDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Kullanıcı sistemi (Identity): kullanıcılar ve roller UygulamaDbContext üzerinden veritabanında tutulur.
+builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
+    {
+        // Ödevde admin şifresi "sau" istendiği için şifre kuralları gevşetildi.
+        options.Password.RequiredLength = 3;
+        options.Password.RequireDigit = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+
+        // Aynı e-postayla ikinci kez kayıt olunamasın.
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<UygulamaDbContext>()
+    .AddDefaultTokenProviders();
+
+// Giriş yapmamış kullanıcı yetki isteyen bir sayfaya girerse buraya yönlendirilir.
+// (Giriş sayfası bir sonraki adımda yazılacak.)
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+});
+
 var app = builder.Build();
+
+// Uygulama açılırken rolleri ve admin hesabını oluşturur (zaten varsa dokunmaz).
+await VeriTohumlama.RolleriVeAdminiOlusturAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -23,6 +52,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Önce "kimsin?" (Authentication), sonra "yetkin var mı?" (Authorization).
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

@@ -23,6 +23,12 @@ public class Veteriner
     [Display(Name = "Telefon")]
     public string? Telefon { get; set; }
 
+    // Hekimin sisteme giriş yaptığı kullanıcı hesabı (isteğe bağlı).
+    // Veteriner bu hesapla giriş yapıp kendi randevularını onaylar.
+    [Display(Name = "Kullanıcı Hesabı")]
+    public string? KullaniciId { get; set; }
+    public Kullanici? Kullanici { get; set; }
+
     // Hekimin verebildiği hizmetler (çoka çok ilişki).
     public ICollection<Hizmet> Hizmetler { get; set; } = new List<Hizmet>();
 

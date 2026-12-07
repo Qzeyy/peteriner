@@ -1,0 +1,54 @@
+using Microsoft.AspNetCore.Identity;
+using VetKlinik.Models;
+
+namespace VetKlinik.Data;
+
+// Uygulama ilk açıldığında veritabanına olması gereken başlangıç verilerini ekler.
+public static class VeriTohumlama
+{
+    public const string AdminEposta = "b000000000@sakarya.edu.tr";
+    public const string AdminSifre = "sau";
+
+    public static async Task RolleriVeAdminiOlusturAsync(IServiceProvider servisler)
+    {
+        // UserManager ve RoleManager her istek için ayrı oluşturulan servisler olduğundan
+        // uygulama açılırken bunlara ulaşmak için geçici bir kapsam (scope) açıyoruz.
+        using (var kapsam = servisler.CreateScope())
+        {
+            var rolYoneticisi = kapsam.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var kullaniciYoneticisi = kapsam.ServiceProvider.GetRequiredService<UserManager<Kullanici>>();
+
+            // 1) Rolleri oluştur (yoksa).
+            string[] roller = { "Admin", "Veteriner", "Uye" };
+            foreach (var rol in roller)
+            {
+                if (!await rolYoneticisi.RoleExistsAsync(rol))
+                {
+                    await rolYoneticisi.CreateAsync(new IdentityRole(rol));
+                }
+            }
+
+            // 2) Admin hesabını oluştur (yoksa) ve Admin rolüne ekle.
+            var admin = await kullaniciYoneticisi.FindByEmailAsync(AdminEposta);
+            if (admin == null)
+            {
+                admin = new Kullanici
+                {
+                    UserName = AdminEposta,
+                    Email = AdminEposta,
+                    AdSoyad = "Sistem Yöneticisi",
+                    EmailConfirmed = true
+                };
+
+                var sonuc = await kullaniciYoneticisi.CreateAsync(admin, AdminSifre);
+                if (!sonuc.Succeeded)
+                {
+                    var hatalar = string.Join(", ", sonuc.Errors.Select(h => h.Description));
+                    throw new Exception("Admin hesabı oluşturulamadı: " + hatalar);
+                }
+
+                await kullaniciYoneticisi.AddToRoleAsync(admin, "Admin");
+            }
+        }
+    }
+}

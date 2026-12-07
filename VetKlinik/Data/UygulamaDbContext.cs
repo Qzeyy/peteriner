@@ -1,10 +1,12 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Models;
 
 namespace VetKlinik.Data;
 
 // Veritabanının koddaki karşılığı. Her DbSet, veritabanında bir tabloya karşılık gelir.
-public class UygulamaDbContext : DbContext
+// IdentityDbContext'ten türediği için kullanıcı ve rol tabloları (AspNetUsers, AspNetRoles...) da burada oluşur.
+public class UygulamaDbContext : IdentityDbContext<Kullanici>
 {
     public UygulamaDbContext(DbContextOptions<UygulamaDbContext> options) : base(options)
     {
@@ -20,7 +22,22 @@ public class UygulamaDbContext : DbContext
     // Sınıflara bakarak anlaşılamayan ayarlar burada yapılır.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Identity tablolarının ayarları için bu satır şart.
         base.OnModelCreating(modelBuilder);
+
+        // Hayvanı olan bir kullanıcı silinemesin.
+        modelBuilder.Entity<EvcilHayvan>()
+            .HasOne(e => e.Sahip)
+            .WithMany(k => k.EvcilHayvanlar)
+            .HasForeignKey(e => e.SahipId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Bir veteriner kaydına bağlı kullanıcı hesabı silinemesin.
+        modelBuilder.Entity<Veteriner>()
+            .HasOne(v => v.Kullanici)
+            .WithMany()
+            .HasForeignKey(v => v.KullaniciId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Para alanları: toplam 10 basamak, virgülden sonra 2 basamak. Örnek: 12345678.90
         modelBuilder.Entity<Hizmet>().Property(h => h.Ucret).HasPrecision(10, 2);
