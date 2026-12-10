@@ -1,0 +1,34 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Veteriner Detayı";
+}
+
+<h1 class="h3 mb-3">@Model.AdSoyad</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.UzmanlikAlani)</dt>
+    <dd class="col-sm-9">@Model.UzmanlikAlani</dd>
+
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Telefon)</dt>
+    <dd class="col-sm-9">@(Model.Telefon ?? "-")</dd>
+
+    <dt class="col-sm-3">Verdiği Hizmetler</dt>
+    <dd class="col-sm-9">
+        @if (Model.Hizmetler.Any())
+        {
+            <ul class="mb-0">
+                @foreach (var hizmet in Model.Hizmetler.OrderBy(h => h.Ad))
+                {
+                    <li>@hizmet.Ad (@hizmet.SureDakika dk)</li>
+                }
+            </ul>
+        }
+        else
+        {
+            <span class="text-muted">Henüz hizmet atanmamış.</span>
+        }
+    </dd>
+</dl>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+<a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>

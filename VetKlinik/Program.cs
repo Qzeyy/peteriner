@@ -1,12 +1,25 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
 
+// Uygulama Türkçe kültürle çalışsın: ondalık ayırıcı virgül (150,50), para birimi ₺, tarih gg.aa.yyyy.
+// Böylece hangi bilgisayarda çalışırsa çalışsın sayılar aynı şekilde okunur ve gösterilir.
+var turkce = new CultureInfo("tr-TR");
+CultureInfo.DefaultThreadCurrentCulture = turkce;
+CultureInfo.DefaultThreadCurrentUICulture = turkce;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Hazır İngilizce doğrulama mesajlarının Türkçesi.
+    options.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(alan => $"{alan} alanına geçerli bir sayı giriniz.");
+    options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} alanı için geçerli değil.");
+    options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(alan => $"{alan} alanı zorunludur.");
+});
 
 // Veritabanı: bağlantı dizesi appsettings.json içindeki "DefaultConnection"dan okunur.
 builder.Services.AddDbContext<UygulamaDbContext>(options =>
@@ -28,8 +41,8 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
     .AddEntityFrameworkStores<UygulamaDbContext>()
     .AddDefaultTokenProviders();
 
-// Giriş yapmamış kullanıcı yetki isteyen bir sayfaya girerse buraya yönlendirilir.
-// (Giriş sayfası bir sonraki adımda yazılacak.)
+// Giriş yapmamış kullanıcı yetki isteyen bir sayfaya girerse Giris'e,
+// giriş yapmış ama yetkisi olmayan kullanıcı ErisimEngellendi'ye yönlendirilir.
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Hesap/Giris";
@@ -57,6 +70,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Admin paneli gibi Area'lar için rota: /Admin/Hizmet/Edit/5
+// Varsayılan rotadan önce yazılmalı.
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

@@ -1,0 +1,44 @@
+@model IEnumerable<Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Veteriner</a>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Henüz veteriner eklenmemiş.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>@Html.DisplayNameFor(m => m.AdSoyad)</th>
+                <th>@Html.DisplayNameFor(m => m.UzmanlikAlani)</th>
+                <th>Verdiği Hizmetler</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var veteriner in Model)
+            {
+                <tr>
+                    <td>@veteriner.AdSoyad</td>
+                    <td>@veteriner.UzmanlikAlani</td>
+                    <td>@string.Join(", ", veteriner.Hizmetler.Select(h => h.Ad))</td>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@veteriner.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        <a asp-action="Edit" asp-route-id="@veteriner.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                        <a asp-action="Delete" asp-route-id="@veteriner.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-controller="Panel" asp-action="Index">&larr; Admin Paneline Dön</a>

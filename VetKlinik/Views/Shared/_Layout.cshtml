@@ -26,6 +26,13 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Hakkimizda">Hakkımızda</a>
                         </li>
+                        @* Admin Paneli linki sadece Admin rolündeki kullanıcıya görünür. *@
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-semibold" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a>
+                            </li>
+                        }
                     </ul>
                     <partial name="_GirisPartial" />
                 </div>
@@ -34,6 +41,21 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @* Controller'ın TempData ile gönderdiği başarı / hata mesajları (örneğin "Hizmet eklendi."). *@
+            @if (TempData["Basari"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["Basari"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (TempData["Hata"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["Hata"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
             @RenderBody()
         </main>
     </div>

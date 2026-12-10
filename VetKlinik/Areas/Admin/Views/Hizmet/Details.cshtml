@@ -1,0 +1,32 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Hizmet Detayı";
+}
+
+<h1 class="h3 mb-3">@Model.Ad</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.SureDakika)</dt>
+    <dd class="col-sm-9">@Model.SureDakika dk</dd>
+
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Ucret)</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(m => m.Ucret)</dd>
+
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Aciklama)</dt>
+    <dd class="col-sm-9">@(Model.Aciklama ?? "-")</dd>
+
+    <dt class="col-sm-3">Bu Hizmeti Veren Hekimler</dt>
+    <dd class="col-sm-9">
+        @if (Model.Veterinerler.Any())
+        {
+            @string.Join(", ", Model.Veterinerler.Select(v => v.AdSoyad))
+        }
+        else
+        {
+            <span class="text-muted">Henüz atanmamış.</span>
+        }
+    </dd>
+</dl>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+<a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
