@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 namespace VetKlinik.Models;
 
 // Hayvan sahibine ait evcil hayvan. Bir sahibin birden fazla hayvanı olabilir.
-public class EvcilHayvan
+public class EvcilHayvan : IValidatableObject
 {
     public int Id { get; set; }
 
@@ -46,4 +46,18 @@ public class EvcilHayvan
     public ICollection<AsiKaydi> AsiKayitlari { get; set; } = new List<AsiKaydi>();
 
     public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        var hatalar = new List<ValidationResult>();
+
+        if (DogumTarihi > DateOnly.FromDateTime(DateTime.Today))
+        {
+            hatalar.Add(new ValidationResult(
+                "Doğum tarihi bugünden sonra olamaz.",
+                new[] { nameof(DogumTarihi) }));
+        }
+
+        return hatalar;
+    }
 }

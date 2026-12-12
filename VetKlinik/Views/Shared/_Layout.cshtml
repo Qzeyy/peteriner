@@ -26,6 +26,13 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Hakkimizda">Hakkımızda</a>
                         </li>
+                        @* Evcil hayvan sayfası sadece hayvan sahiplerine (Üye) menüde görünür. *@
+                        @if (User.IsInRole("Uye"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
+                            </li>
+                        }
                         @* Admin Paneli linki sadece Admin rolündeki kullanıcıya görünür. *@
                         @if (User.IsInRole("Admin"))
                         {
