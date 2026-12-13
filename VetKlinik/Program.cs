@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.Services;
 
 // Uygulama Türkçe kültürle çalışsın: ondalık ayırıcı virgül (150,50), para birimi ₺, tarih gg.aa.yyyy.
 // Böylece hangi bilgisayarda çalışırsa çalışsın sayılar aynı şekilde okunur ve gösterilir.
@@ -41,6 +42,10 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
     .AddEntityFrameworkStores<UygulamaDbContext>()
     .AddDefaultTokenProviders();
 
+// İş kuralları servisi. MVC sayfaları, REST API ve MCP araçları aynı servisi kullanır.
+// Scoped: her istek için bir tane oluşturulur (DbContext gibi).
+builder.Services.AddScoped<RandevuServisi>();
+
 // Giriş yapmamış kullanıcı yetki isteyen bir sayfaya girerse Giris'e,
 // giriş yapmış ama yetkisi olmayan kullanıcı ErisimEngellendi'ye yönlendirilir.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -51,8 +56,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
-// Uygulama açılırken rolleri ve admin hesabını oluşturur (zaten varsa dokunmaz).
+// Uygulama açılırken rolleri, admin hesabını ve klinik bilgisini oluşturur (zaten varsa dokunmaz).
 await VeriTohumlama.RolleriVeAdminiOlusturAsync(app.Services);
+await VeriTohumlama.KlinikBilgisiniOlusturAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

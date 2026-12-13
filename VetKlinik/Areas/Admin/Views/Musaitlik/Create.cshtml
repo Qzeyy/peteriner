@@ -1,0 +1,59 @@
+@model VeterinerMusaitlik
+@using System.Globalization
+@{
+    ViewData["Title"] = "Çalışma Saati Ekle";
+    var klinik = (KlinikBilgisi?)ViewBag.Klinik;
+    var gunler = new[]
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+}
+
+<h1 class="h3 mb-1">@ViewBag.VeterinerAdi - Çalışma Saati Ekle</h1>
+@if (klinik != null)
+{
+    <p class="text-muted">Klinik saatleri: @klinik.AcilisSaati.ToString("HH:mm") - @klinik.KapanisSaati.ToString("HH:mm")</p>
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="VeterinerId" />
+
+            <div class="mb-3">
+                <label asp-for="Gun" class="form-label"></label>
+                <select asp-for="Gun" class="form-select">
+                    @foreach (var gun in gunler)
+                    {
+                        <option value="@gun">@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(gun)</option>
+                    }
+                </select>
+                <span asp-validation-for="Gun" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label asp-for="BaslangicSaati" class="form-label"></label>
+                    <input asp-for="BaslangicSaati" type="time" class="form-control" />
+                    <span asp-validation-for="BaslangicSaati" class="text-danger"></span>
+                </div>
+                <div class="col-6 mb-3">
+                    <label asp-for="BitisSaati" class="form-label"></label>
+                    <input asp-for="BitisSaati" type="time" class="form-control" />
+                    <span asp-validation-for="BitisSaati" class="text-danger"></span>
+                </div>
+            </div>
+
+            <p class="form-text">Öğle arası için aynı güne iki ayrı aralık ekleyebilirsiniz. Örnek: 09:00-12:00 ve 13:00-17:00.</p>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-controller="Veteriner" asp-action="Details" asp-route-id="@Model.VeterinerId" class="btn btn-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

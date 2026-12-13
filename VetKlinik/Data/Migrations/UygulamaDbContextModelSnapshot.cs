@@ -271,6 +271,30 @@ namespace VetKlinik.Data.Migrations
                     b.ToTable("Hizmetler");
                 });
 
+            modelBuilder.Entity("VetKlinik.Models.KlinikBilgisi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<TimeOnly>("AcilisSaati")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<TimeOnly>("KapanisSaati")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("KlinikBilgileri");
+                });
+
             modelBuilder.Entity("VetKlinik.Models.Kullanici", b =>
                 {
                     b.Property<string>("Id")

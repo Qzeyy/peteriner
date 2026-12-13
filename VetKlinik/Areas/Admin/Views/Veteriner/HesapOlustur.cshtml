@@ -1,0 +1,35 @@
+@model HekimHesapViewModel
+@{
+    ViewData["Title"] = "Giriş Hesabı Oluştur";
+}
+
+<h1 class="h3 mb-1">@ViewBag.VeterinerAdi - @ViewData["Title"]</h1>
+<p class="text-muted">Hekim bu hesapla giriş yapıp kendi randevularını yönetebilir.</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="HesapOlustur" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="VeterinerId" />
+
+            <div class="mb-3">
+                <label asp-for="Eposta" class="form-label"></label>
+                <input asp-for="Eposta" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Eposta" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Sifre" class="form-label"></label>
+                <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Sifre" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Hesabı Oluştur</button>
+            <a asp-action="Details" asp-route-id="@Model.VeterinerId" class="btn btn-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

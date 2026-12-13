@@ -1,4 +1,5 @@
 @model Veteriner
+@using System.Globalization
 @{
     ViewData["Title"] = "Veteriner Detayı";
 }
@@ -28,7 +29,50 @@
             <span class="text-muted">Henüz hizmet atanmamış.</span>
         }
     </dd>
+
+    <dt class="col-sm-3">Giriş Hesabı</dt>
+    <dd class="col-sm-9">
+        @if (Model.Kullanici != null)
+        {
+            @Model.Kullanici.Email
+        }
+        else
+        {
+            <span class="text-muted">Hesabı yok.</span>
+            <a asp-action="HesapOlustur" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary ms-2">Hesap Oluştur</a>
+        }
+    </dd>
 </dl>
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+    <h2 class="h5 mb-0">Çalışma Saatleri</h2>
+    <a asp-controller="Musaitlik" asp-action="Create" asp-route-veterinerId="@Model.Id" class="btn btn-sm btn-success">Saat Ekle</a>
+</div>
+
+@if (!Model.Musaitlikler.Any())
+{
+    <p class="text-muted">Çalışma saati eklenmemiş. Saat eklenmeden bu hekime randevu alınamaz.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <tbody>
+            @* Haftayı Pazartesi'den başlat: Pazar (0) en sona gelsin. *@
+            @foreach (var m in Model.Musaitlikler.OrderBy(m => ((int)m.Gun + 6) % 7).ThenBy(m => m.BaslangicSaati))
+            {
+                <tr>
+                    <td>@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(m.Gun)</td>
+                    <td>@m.BaslangicSaati.ToString("HH:mm") - @m.BitisSaati.ToString("HH:mm")</td>
+                    <td class="text-end">
+                        <form asp-controller="Musaitlik" asp-action="Delete" asp-route-id="@m.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
 
 <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
 <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>

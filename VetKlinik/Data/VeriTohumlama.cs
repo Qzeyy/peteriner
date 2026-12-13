@@ -51,4 +51,25 @@ public static class VeriTohumlama
             }
         }
     }
+
+    // Klinik bilgisi tablosu boşsa varsayılan çalışma saatlerini ekler.
+    // Admin daha sonra panelden değiştirebilir.
+    public static async Task KlinikBilgisiniOlusturAsync(IServiceProvider servisler)
+    {
+        using (var kapsam = servisler.CreateScope())
+        {
+            var context = kapsam.ServiceProvider.GetRequiredService<UygulamaDbContext>();
+
+            if (!context.KlinikBilgileri.Any())
+            {
+                context.KlinikBilgileri.Add(new KlinikBilgisi
+                {
+                    Ad = "VetKlinik Veteriner Kliniği",
+                    AcilisSaati = new TimeOnly(9, 0),
+                    KapanisSaati = new TimeOnly(18, 0)
+                });
+                await context.SaveChangesAsync();
+            }
+        }
+    }
 }

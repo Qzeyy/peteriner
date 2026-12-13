@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
@@ -12,10 +13,12 @@ namespace VetKlinik.Areas.Admin.Controllers;
 public class VeterinerController : Controller
 {
     private readonly UygulamaDbContext _context;
+    private readonly UserManager<Kullanici> _kullaniciYoneticisi;
 
-    public VeterinerController(UygulamaDbContext context)
+    public VeterinerController(UygulamaDbContext context, UserManager<Kullanici> kullaniciYoneticisi)
     {
         _context = context;
+        _kullaniciYoneticisi = kullaniciYoneticisi;
     }
 
     // GET: /Admin/Veteriner
@@ -40,6 +43,8 @@ public class VeterinerController : Controller
 
         var veteriner = await _context.Veterinerler
             .Include(v => v.Hizmetler)
+            .Include(v => v.Musaitlikler)
+            .Include(v => v.Kullanici)
             .FirstOrDefaultAsync(v => v.Id == id);
 
         if (veteriner == null)
@@ -185,11 +190,92 @@ public class VeterinerController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var kullaniciId = veteriner.KullaniciId;
+
         _context.Veterinerler.Remove(veteriner);
         await _context.SaveChangesAsync();
 
+        // Hekimin giriş hesabı varsa onu da sil; artık kullanılmayacak.
+        if (kullaniciId != null)
+        {
+            var kullanici = await _kullaniciYoneticisi.FindByIdAsync(kullaniciId);
+            if (kullanici != null)
+            {
+                await _kullaniciYoneticisi.DeleteAsync(kullanici);
+            }
+        }
+
         TempData["Basari"] = $"{veteriner.AdSoyad} silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // GET: /Admin/Veteriner/HesapOlustur/5
+    public async Task<IActionResult> HesapOlustur(int id)
+    {
+        var veteriner = await _context.Veterinerler.FindAsync(id);
+        if (veteriner == null)
+        {
+            return NotFound();
+        }
+
+        // Her hekimin tek hesabı olur.
+        if (veteriner.KullaniciId != null)
+        {
+            TempData["Hata"] = "Bu hekimin zaten bir giriş hesabı var.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        ViewBag.VeterinerAdi = veteriner.AdSoyad;
+        return View(new HekimHesapViewModel { VeterinerId = id });
+    }
+
+    // POST: /Admin/Veteriner/HesapOlustur
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> HesapOlustur(HekimHesapViewModel model)
+    {
+        var veteriner = await _context.Veterinerler.FindAsync(model.VeterinerId);
+        if (veteriner == null || veteriner.KullaniciId != null)
+        {
+            return NotFound();
+        }
+
+        if (ModelState.IsValid && await _kullaniciYoneticisi.FindByEmailAsync(model.Eposta) != null)
+        {
+            ModelState.AddModelError(nameof(model.Eposta), "Bu e-posta adresiyle zaten bir hesap var.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.VeterinerAdi = veteriner.AdSoyad;
+            return View(model);
+        }
+
+        var kullanici = new Kullanici
+        {
+            UserName = model.Eposta,
+            Email = model.Eposta,
+            AdSoyad = veteriner.AdSoyad
+        };
+
+        var sonuc = await _kullaniciYoneticisi.CreateAsync(kullanici, model.Sifre);
+        if (!sonuc.Succeeded)
+        {
+            foreach (var hata in sonuc.Errors)
+            {
+                ModelState.AddModelError(string.Empty, hata.Description);
+            }
+            ViewBag.VeterinerAdi = veteriner.AdSoyad;
+            return View(model);
+        }
+
+        // Hesaba Veteriner rolünü ver ve hekim kaydına bağla.
+        await _kullaniciYoneticisi.AddToRoleAsync(kullanici, "Veteriner");
+        veteriner.KullaniciId = kullanici.Id;
+        await _context.SaveChangesAsync();
+
+        TempData["Basari"] = $"{veteriner.AdSoyad} için giriş hesabı oluşturuldu.";
+        return RedirectToAction(nameof(Details), new { id = veteriner.Id });
     }
 
     // Formdaki onay kutuları için tüm hizmetleri ve işaretli olanları View'a gönderir.

@@ -18,6 +18,7 @@ public class UygulamaDbContext : IdentityDbContext<Kullanici>
     public DbSet<EvcilHayvan> EvcilHayvanlar { get; set; }
     public DbSet<AsiKaydi> AsiKayitlari { get; set; }
     public DbSet<Randevu> Randevular { get; set; }
+    public DbSet<KlinikBilgisi> KlinikBilgileri { get; set; }
 
     // Sınıflara bakarak anlaşılamayan ayarlar burada yapılır.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
