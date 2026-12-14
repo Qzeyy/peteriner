@@ -1,0 +1,29 @@
+@model RandevuFormViewModel
+@* Create ve Edit sayfalarının ortak kısmı: hizmet, tarih ve boş saat seçimi.
+   Boş saatler wwwroot/js/randevu.js tarafından API'den getirilir. *@
+
+<div class="row">
+    <div class="col-md-7 mb-3">
+        <label asp-for="HizmetId" class="form-label"></label>
+        <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler" class="form-select">
+            <option value="">-- Seçiniz --</option>
+        </select>
+        <span asp-validation-for="HizmetId" class="text-danger"></span>
+    </div>
+    <div class="col-md-5 mb-3">
+        <label asp-for="Tarih" class="form-label"></label>
+        <input asp-for="Tarih" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="Tarih" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Boş Saatler</label>
+    <div id="saatler" class="d-flex flex-wrap gap-2">
+        <span class="text-muted">Hizmet ve tarih seçince boş saatler burada listelenir.</span>
+    </div>
+    @* Tıklanan saatin bilgisi bu gizli alanlara yazılır ve formla gönderilir. *@
+    <input type="hidden" id="VeterinerId" name="VeterinerId" value="@Model.VeterinerId" />
+    <input type="hidden" id="Baslangic" name="Baslangic" value="@Model.Baslangic?.ToString("s")" />
+    <span asp-validation-for="Baslangic" class="text-danger"></span>
+</div>

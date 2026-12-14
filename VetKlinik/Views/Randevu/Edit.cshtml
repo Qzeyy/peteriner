@@ -1,0 +1,30 @@
+@model RandevuFormViewModel
+@{
+    ViewData["Title"] = "Randevuyu Düzenle";
+    var randevu = (Randevu)ViewBag.Randevu;
+}
+
+<h1 class="h3 mb-1">@ViewData["Title"]</h1>
+<p class="text-muted">
+    @randevu.EvcilHayvan?.Ad - şu anki saat: @randevu.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") (@randevu.Veteriner?.AdSoyad)
+</p>
+
+<div class="row">
+    <div class="col-md-8">
+        @* data-haric-randevu: boş saatler listelenirken bu randevunun kendi saati de boş sayılır. *@
+        <form asp-action="Edit" asp-route-id="@randevu.Id" method="post" id="randevuFormu" data-haric-randevu="@randevu.Id">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="EvcilHayvanId" />
+
+            <partial name="_SaatSecimi" model="Model" />
+
+            <button type="submit" class="btn btn-primary" id="kaydetButonu">Kaydet</button>
+            <a asp-action="Details" asp-route-id="@randevu.Id" class="btn btn-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/randevu.js" asp-append-version="true"></script>
+}

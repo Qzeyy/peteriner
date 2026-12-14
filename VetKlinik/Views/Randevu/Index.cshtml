@@ -1,0 +1,65 @@
+@model IEnumerable<Randevu>
+@{
+    ViewData["Title"] = User.IsInRole("Admin") ? "Tüm Randevular" : "Randevularım";
+    var seciliDurum = (RandevuDurumu?)ViewBag.SeciliDurum;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (User.IsInRole("Uye"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Randevu Al</a>
+    }
+</div>
+
+@* Duruma göre filtre *@
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-sm @(seciliDurum == null ? "btn-secondary" : "btn-outline-secondary")">Tümü</a>
+    @foreach (var secenek in Html.GetEnumSelectList<RandevuDurumu>())
+    {
+        var durum = (RandevuDurumu)int.Parse(secenek.Value);
+        <a asp-action="Index" asp-route-durum="@durum"
+           class="btn btn-sm @(seciliDurum == durum ? "btn-secondary" : "btn-outline-secondary")">@secenek.Text</a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Randevu bulunamadı.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Tarih</th>
+                <th>Evcil Hayvan</th>
+                <th>Hizmet</th>
+                <th>Veteriner</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var randevu in Model)
+            {
+                <tr>
+                    <td>@randevu.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>
+                        @randevu.EvcilHayvan?.Ad
+                        @if (!User.IsInRole("Uye"))
+                        {
+                            <small class="text-muted">(@randevu.EvcilHayvan?.Sahip?.AdSoyad)</small>
+                        }
+                    </td>
+                    <td>@randevu.Hizmet?.Ad</td>
+                    <td>@randevu.Veteriner?.AdSoyad</td>
+                    <td><partial name="_DurumRozeti" model="randevu.Durum" /></td>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

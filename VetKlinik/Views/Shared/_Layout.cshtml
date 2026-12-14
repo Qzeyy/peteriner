@@ -33,6 +33,13 @@
                                 <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a>
                             </li>
                         }
+                        @* Üye kendi hayvanlarının, veteriner kendi hastalarının randevularını görür. *@
+                        @if (User.IsInRole("Uye") || User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                            </li>
+                        }
                         @* Admin Paneli linki sadece Admin rolündeki kullanıcıya görünür. *@
                         @if (User.IsInRole("Admin"))
                         {

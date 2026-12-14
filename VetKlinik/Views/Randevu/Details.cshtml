@@ -1,0 +1,76 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var adminMi = User.IsInRole("Admin");
+    var veterinerMi = User.IsInRole("Veteriner");
+    var bekliyor = Model.Durum == RandevuDurumu.Bekliyor;
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"] <partial name="_DurumRozeti" model="Model.Durum" /></h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Tarih ve Saat</dt>
+    <dd class="col-sm-9">@Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") - @Model.BitisZamani.ToString("HH:mm")</dd>
+
+    <dt class="col-sm-3">Evcil Hayvan</dt>
+    <dd class="col-sm-9">@Model.EvcilHayvan?.Ad (@Model.EvcilHayvan?.Tur, @Model.EvcilHayvan?.Kilo kg)</dd>
+
+    @if (adminMi || veterinerMi)
+    {
+        <dt class="col-sm-3">Sahibi</dt>
+        <dd class="col-sm-9">@Model.EvcilHayvan?.Sahip?.AdSoyad</dd>
+    }
+
+    <dt class="col-sm-3">Veteriner</dt>
+    <dd class="col-sm-9">@Model.Veteriner?.AdSoyad</dd>
+
+    <dt class="col-sm-3">Hizmet</dt>
+    <dd class="col-sm-9">@Model.Hizmet?.Ad</dd>
+
+    <dt class="col-sm-3">Süre</dt>
+    <dd class="col-sm-9">@Model.SureDakika dk</dd>
+
+    <dt class="col-sm-3">Ücret</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(m => m.Ucret)</dd>
+
+    @if (Model.Durum == RandevuDurumu.Tamamlandi)
+    {
+        <dt class="col-sm-3">Muayene Notu</dt>
+        <dd class="col-sm-9" style="white-space: pre-line">@Model.MuayeneNotu</dd>
+    }
+</dl>
+
+<div class="d-flex flex-wrap gap-2">
+    @* Veteriner ve Admin: bekleyen randevuyu onaylar veya reddeder. *@
+    @if (bekliyor && (adminMi || veterinerMi))
+    {
+        <form asp-action="Onayla" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-success">Onayla</button>
+        </form>
+        <form asp-action="Reddet" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Reddet</button>
+        </form>
+    }
+
+    @* Veteriner: onaylanmış randevuyu muayene notuyla tamamlar. *@
+    @if (Model.Durum == RandevuDurumu.Onaylandi && veterinerMi)
+    {
+        <a asp-action="Tamamla" asp-route-id="@Model.Id" class="btn btn-success">Tamamla / Muayene Notu</a>
+    }
+
+    @* Üye ve Admin: bekleyen randevuyu düzenler. Üye iptal eder, Admin her durumda silebilir. *@
+    @if (bekliyor && !veterinerMi)
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+    }
+    @if (adminMi)
+    {
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+    }
+    else if (bekliyor && !veterinerMi)
+    {
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">İptal Et</a>
+    }
+
+    <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+</div>

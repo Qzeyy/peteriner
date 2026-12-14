@@ -22,7 +22,8 @@ public class RandevuServisi
     }
 
     // Seçilen hizmeti verebilen hekimlerin, verilen gündeki boş saatlerini listeler.
-    public async Task<List<UygunSaat>> UygunSaatleriGetir(int hizmetId, DateOnly tarih)
+    // haricRandevuId: randevu düzenlenirken kendi saati de boş görünsün diye verilir.
+    public async Task<List<UygunSaat>> UygunSaatleriGetir(int hizmetId, DateOnly tarih, int? haricRandevuId = null)
     {
         var uygunSaatler = new List<UygunSaat>();
 
@@ -46,6 +47,7 @@ public class RandevuServisi
         var gununRandevulari = await _context.Randevular
             .Where(r => r.BaslangicZamani >= gunBasi && r.BaslangicZamani < gunSonu)
             .Where(r => r.Durum != RandevuDurumu.Reddedildi)
+            .Where(r => r.Id != haricRandevuId)
             .ToListAsync();
 
         foreach (var veteriner in veterinerler)
@@ -221,6 +223,77 @@ public class RandevuServisi
             Mesaj = $"{hayvan.Ad} için {baslangic:dd.MM.yyyy HH\\:mm} randevusu oluşturuldu. Onay bekleniyor.",
             Randevu = randevu
         };
+    }
+
+    // Bekleyen bir randevunun hizmetini, hekimini veya saatini değiştirir.
+    // Randevunun kullanıcıya ait olduğu controller'da kontrol edilmiş olmalıdır.
+    public async Task<RandevuSonucu> RandevuGuncelle(Randevu randevu, int veterinerId, int hizmetId, DateTime baslangic)
+    {
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return new RandevuSonucu { Basarili = false, Mesaj = "Sadece bekleyen randevular değiştirilebilir." };
+        }
+
+        // Kendi eski saatiyle çakışması sayılmasın diye randevunun Id'si hariç tutulur.
+        var neden = await CakismaNedeni(veterinerId, hizmetId, baslangic, randevu.Id);
+        if (neden != null)
+        {
+            return new RandevuSonucu { Basarili = false, Mesaj = neden };
+        }
+
+        var hizmet = await _context.Hizmetler.FindAsync(hizmetId);
+
+        randevu.VeterinerId = veterinerId;
+        randevu.HizmetId = hizmetId;
+        randevu.BaslangicZamani = baslangic;
+        randevu.BitisZamani = baslangic.AddMinutes(hizmet!.SureDakika);
+        randevu.SureDakika = hizmet.SureDakika;
+        randevu.Ucret = hizmet.Ucret;
+        await _context.SaveChangesAsync();
+
+        return new RandevuSonucu { Basarili = true, Mesaj = "Randevu güncellendi.", Randevu = randevu };
+    }
+
+    // Randevu durumları: Bekliyor -> Onaylandı -> Tamamlandı, ya da Bekliyor -> Reddedildi
+    public async Task<RandevuSonucu> Onayla(Randevu randevu)
+    {
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return new RandevuSonucu { Basarili = false, Mesaj = "Sadece bekleyen randevular onaylanabilir." };
+        }
+
+        randevu.Durum = RandevuDurumu.Onaylandi;
+        await _context.SaveChangesAsync();
+
+        return new RandevuSonucu { Basarili = true, Mesaj = "Randevu onaylandı.", Randevu = randevu };
+    }
+
+    public async Task<RandevuSonucu> Reddet(Randevu randevu)
+    {
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return new RandevuSonucu { Basarili = false, Mesaj = "Sadece bekleyen randevular reddedilebilir." };
+        }
+
+        randevu.Durum = RandevuDurumu.Reddedildi;
+        await _context.SaveChangesAsync();
+
+        return new RandevuSonucu { Basarili = true, Mesaj = "Randevu reddedildi.", Randevu = randevu };
+    }
+
+    // Onaylanmış randevuyu tamamlar ve hekimin muayene notunu kaydeder.
+    public async Task<RandevuSonucu> Tamamla(Randevu randevu, string? muayeneNotu)
+    {
+        if (randevu.Durum != RandevuDurumu.Onaylandi)
+        {
+            return new RandevuSonucu { Basarili = false, Mesaj = "Sadece onaylanmış randevular tamamlanabilir." };
+        }
+
+        randevu.Durum = RandevuDurumu.Tamamlandi;
+        randevu.MuayeneNotu = muayeneNotu;
+        await _context.SaveChangesAsync();
+
+        return new RandevuSonucu { Basarili = true, Mesaj = "Randevu tamamlandı, muayene notu kaydedildi.", Randevu = randevu };
     }
 
     // İki zaman aralığı çakışıyor mu?
