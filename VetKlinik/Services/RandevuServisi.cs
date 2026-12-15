@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
@@ -92,6 +93,34 @@ public class RandevuServisi
         }
 
         return uygunSaatler;
+    }
+
+    // GÜVENLİK: Giriş yapan kullanıcının görebileceği randevular.
+    // Admin: hepsi, Veteriner: kendi hastaları, Üye: kendi hayvanlarının randevuları.
+    // MVC sayfaları ve REST API bu tek metodu kullanır.
+    public IQueryable<Randevu> ErisilebilirRandevular(ClaimsPrincipal kullanici)
+    {
+        var sorgu = _context.Randevular
+            .Include(r => r.EvcilHayvan)
+                .ThenInclude(e => e!.Sahip)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .AsQueryable();
+
+        if (kullanici.IsInRole("Admin"))
+        {
+            return sorgu;
+        }
+
+        // Giriş yapan kullanıcının Id'si
+        var kullaniciId = kullanici.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (kullanici.IsInRole("Veteriner"))
+        {
+            return sorgu.Where(r => r.Veteriner!.KullaniciId == kullaniciId);
+        }
+
+        return sorgu.Where(r => r.EvcilHayvan!.SahipId == kullaniciId);
     }
 
     // Seçilen saat uygun değilse nedenini açıklayan bir metin, uygunsa null döner.

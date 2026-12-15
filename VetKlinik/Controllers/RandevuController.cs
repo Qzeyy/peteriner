@@ -24,30 +24,10 @@ public class RandevuController : Controller
         _randevuServisi = randevuServisi;
     }
 
-    // GÜVENLİK: Giriş yapan kullanıcının görebileceği randevular.
-    // Admin: hepsi, Veteriner: kendi hastaları, Üye: kendi hayvanlarının randevuları.
+    // GÜVENLİK: Giriş yapan kullanıcının görebileceği randevular. Kural serviste tanımlıdır.
     private IQueryable<Randevu> ErisilebilirRandevular()
     {
-        var sorgu = _context.Randevular
-            .Include(r => r.EvcilHayvan)
-                .ThenInclude(e => e!.Sahip)
-            .Include(r => r.Veteriner)
-            .Include(r => r.Hizmet)
-            .AsQueryable();
-
-        if (User.IsInRole("Admin"))
-        {
-            return sorgu;
-        }
-
-        var kullaniciId = _kullaniciYoneticisi.GetUserId(User);
-
-        if (User.IsInRole("Veteriner"))
-        {
-            return sorgu.Where(r => r.Veteriner!.KullaniciId == kullaniciId);
-        }
-
-        return sorgu.Where(r => r.EvcilHayvan!.SahipId == kullaniciId);
+        return _randevuServisi.ErisilebilirRandevular(User);
     }
 
     // GET: /Randevu?durum=Bekliyor

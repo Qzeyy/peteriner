@@ -1,8 +1,7 @@
 @model EvcilHayvan
+@using VetKlinik.Services
 @{
     ViewData["Title"] = Model.Ad;
-    var bugun = DateOnly.FromDateTime(DateTime.Today);
-    var otuzGunSonra = bugun.AddDays(30);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -62,23 +61,18 @@ else
                     <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
                     <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
                     <td>
-                        @* Sonraki doz tarihine göre durum rozeti *@
-                        @if (asi.SonrakiDozTarihi == null)
-                        {
-                            <span class="badge bg-secondary">Tek doz</span>
+                        @* Durumu AsiServisi belirler; API de aynı kuralı kullanır. *@
+                        @{
+                            var durum = AsiServisi.AsiDurumu(asi, Model.AsiKayitlari);
+                            var renk = durum switch
+                            {
+                                "Gecikmiş" => "bg-danger",
+                                "Yaklaşıyor" => "bg-warning text-dark",
+                                "Planlı" => "bg-success",
+                                _ => "bg-secondary"
+                            };
                         }
-                        else if (asi.SonrakiDozTarihi < bugun)
-                        {
-                            <span class="badge bg-danger">Gecikmiş</span>
-                        }
-                        else if (asi.SonrakiDozTarihi <= otuzGunSonra)
-                        {
-                            <span class="badge bg-warning text-dark">Yaklaşıyor</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-success">Planlı</span>
-                        }
+                        <span class="badge @renk">@durum</span>
                     </td>
                     <td class="text-end">
                         <a asp-controller="AsiKaydi" asp-action="Edit" asp-route-id="@asi.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>

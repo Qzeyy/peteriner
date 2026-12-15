@@ -42,9 +42,10 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
     .AddEntityFrameworkStores<UygulamaDbContext>()
     .AddDefaultTokenProviders();
 
-// İş kuralları servisi. MVC sayfaları, REST API ve MCP araçları aynı servisi kullanır.
+// İş kuralları servisleri. MVC sayfaları, REST API ve MCP araçları aynı servisleri kullanır.
 // Scoped: her istek için bir tane oluşturulur (DbContext gibi).
 builder.Services.AddScoped<RandevuServisi>();
+builder.Services.AddScoped<AsiServisi>();
 
 // Giriş yapmamış kullanıcı yetki isteyen bir sayfaya girerse Giris'e,
 // giriş yapmış ama yetkisi olmayan kullanıcı ErisimEngellendi'ye yönlendirilir.

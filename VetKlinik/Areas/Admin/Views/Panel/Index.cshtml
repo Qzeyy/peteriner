@@ -46,3 +46,24 @@
     <a class="list-group-item list-group-item-action" asp-area="" asp-controller="Randevu" asp-action="Index">Tüm Randevular</a>
     <a class="list-group-item list-group-item-action" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Tüm Evcil Hayvanlar</a>
 </div>
+
+<h2 class="h5 mt-4">Hizmet Raporu</h2>
+<table class="table table-sm">
+    <thead>
+        <tr>
+            <th>Hizmet</th>
+            <th class="text-end">Randevu Sayısı</th>
+            <th class="text-end">Tamamlanan</th>
+            <th class="text-end">Gelir</th>
+        </tr>
+    </thead>
+    @* Satırlar rapor.js tarafından /api/raporlar/hizmetler adresinden getirilir. *@
+    <tbody id="raporGovdesi">
+        <tr><td colspan="4" class="text-muted">Yükleniyor...</td></tr>
+    </tbody>
+</table>
+<p class="text-muted small">Gelire sadece tamamlanan randevular dahildir.</p>
+
+@section Scripts {
+    <script src="~/js/rapor.js" asp-append-version="true"></script>
+}
