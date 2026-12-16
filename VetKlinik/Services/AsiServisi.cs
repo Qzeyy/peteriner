@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Dtos;
 using VetKlinik.Models;
 
 namespace VetKlinik.Services;
@@ -75,5 +76,33 @@ public class AsiServisi
             .Where(a => AsiDurumu(a, hayvaninAsilari) != "Yenilendi")
             .OrderBy(a => a.SonrakiDozTarihi)
             .ToList();
+    }
+
+    // Hayvanın aşı geçmişini ve bekleyen dozlarını hazırlar. REST API ve MCP ortak kullanır.
+    public static AsiTakvimiDto TakvimHazirla(EvcilHayvan hayvan)
+    {
+        return new AsiTakvimiDto
+        {
+            EvcilHayvanId = hayvan.Id,
+            HayvanAdi = hayvan.Ad,
+            YapilanAsilar = hayvan.AsiKayitlari
+                .OrderByDescending(a => a.YapildigiTarih)
+                .Select(a => DtoyaCevir(a, hayvan))
+                .ToList(),
+            BekleyenDozlar = BekleyenDozlar(hayvan.AsiKayitlari)
+                .Select(a => DtoyaCevir(a, hayvan))
+                .ToList()
+        };
+    }
+
+    private static AsiDto DtoyaCevir(AsiKaydi asi, EvcilHayvan hayvan)
+    {
+        return new AsiDto
+        {
+            AsiAdi = asi.AsiAdi,
+            YapildigiTarih = asi.YapildigiTarih,
+            SonrakiDozTarihi = asi.SonrakiDozTarihi,
+            Durum = AsiDurumu(asi, hayvan.AsiKayitlari)
+        };
     }
 }

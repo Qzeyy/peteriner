@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Mcp;
 using VetKlinik.Models;
 using VetKlinik.Services;
 
@@ -55,6 +56,19 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
 });
 
+// MCP istemcileri için token ile giriş. Token 1 saat geçerlidir.
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme, options =>
+    {
+        options.BearerTokenExpiration = TimeSpan.FromHours(1);
+    });
+
+// MCP sunucusu: yapay zekâ asistanlarının kullanabileceği araçlar.
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .AddAuthorizationFilters()   // araçlardaki [Authorize] kurallarını uygular
+    .WithTools<KlinikAraclari>();
+
 var app = builder.Build();
 
 // Uygulama açılırken rolleri, admin hesabını ve klinik bilgisini oluşturur (zaten varsa dokunmaz).
@@ -77,6 +91,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// MCP adresi: /mcp. Geçerli token'ı olmayan istekler 401 alır.
+app.MapMcp("/mcp").RequireAuthorization(politika => politika
+    .AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+    .RequireAuthenticatedUser());
+
+// Sunucu oturum tutmadığı için GET ile dinleme desteklenmez. MCP standardı bu durumda 405 bekler;
+// 404 dönerse bazı istemciler (örneğin MCP Inspector) araçları listelemez.
+app.MapGet("/mcp", () => Results.StatusCode(StatusCodes.Status405MethodNotAllowed));
 
 // Admin paneli gibi Area'lar için rota: /Admin/Hizmet/Edit/5
 // Varsayılan rotadan önce yazılmalı.

@@ -44,7 +44,7 @@ public class RandevularController : ControllerBase
 
         var randevular = await sorgu.OrderBy(r => r.BaslangicZamani).ToListAsync();
 
-        return Ok(randevular.Select(r => DtoyaCevir(r)).ToList());
+        return Ok(randevular.Select(r => RandevuDto.Olustur(r)).ToList());
     }
 
     // GET: /api/randevular/5
@@ -57,7 +57,7 @@ public class RandevularController : ControllerBase
             return NotFound(new { mesaj = "Randevu bulunamadı." });
         }
 
-        return Ok(DtoyaCevir(randevu));
+        return Ok(RandevuDto.Olustur(randevu));
     }
 
     // POST: /api/randevular
@@ -83,23 +83,6 @@ public class RandevularController : ControllerBase
         var randevu = await _randevuServisi.ErisilebilirRandevular(User).FirstAsync(r => r.Id == sonuc.Randevu!.Id);
 
         // 201 Created: cevabın Location başlığında yeni randevunun adresi bulunur.
-        return CreatedAtAction(nameof(Get), new { id = randevu.Id }, DtoyaCevir(randevu));
-    }
-
-    private static RandevuDto DtoyaCevir(Randevu randevu)
-    {
-        return new RandevuDto
-        {
-            Id = randevu.Id,
-            HayvanAdi = randevu.EvcilHayvan!.Ad,
-            VeterinerAdi = randevu.Veteriner!.AdSoyad,
-            HizmetAdi = randevu.Hizmet!.Ad,
-            Baslangic = randevu.BaslangicZamani,
-            Bitis = randevu.BitisZamani,
-            SureDakika = randevu.SureDakika,
-            Ucret = randevu.Ucret,
-            Durum = randevu.Durum.ToString(),
-            MuayeneNotu = randevu.MuayeneNotu
-        };
+        return CreatedAtAction(nameof(Get), new { id = randevu.Id }, RandevuDto.Olustur(randevu));
     }
 }
