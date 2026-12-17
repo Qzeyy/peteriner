@@ -59,6 +59,17 @@ public class AsiKaydiController : Controller
         return asi;
     }
 
+    // Aşı, hayvan doğmadan önce yapılmış olamaz.
+    // Hayvanın doğum tarihi gerektiği için bu kontrol modelde değil burada yapılır.
+    private void DogumTarihiniKontrolEt(AsiKaydi asi, EvcilHayvan hayvan)
+    {
+        if (asi.YapildigiTarih < hayvan.DogumTarihi)
+        {
+            ModelState.AddModelError(nameof(AsiKaydi.YapildigiTarih),
+                $"Aşı tarihi, {hayvan.Ad} isimli hayvanın doğum tarihinden ({hayvan.DogumTarihi:dd.MM.yyyy}) önce olamaz.");
+        }
+    }
+
     // GET: /AsiKaydi/Create?hayvanId=5
     public async Task<IActionResult> Create(int hayvanId)
     {
@@ -88,6 +99,8 @@ public class AsiKaydiController : Controller
         {
             return NotFound();
         }
+
+        DogumTarihiniKontrolEt(asi, hayvan);
 
         if (!ModelState.IsValid)
         {
@@ -130,6 +143,8 @@ public class AsiKaydiController : Controller
         {
             return NotFound();
         }
+
+        DogumTarihiniKontrolEt(formdanGelen, asi.EvcilHayvan!);
 
         if (!ModelState.IsValid)
         {

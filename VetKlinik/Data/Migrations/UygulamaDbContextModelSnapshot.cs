@@ -17,7 +17,7 @@ namespace VetKlinik.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -214,9 +214,6 @@ namespace VetKlinik.Data.Migrations
 
                     b.Property<DateOnly>("DogumTarihi")
                         .HasColumnType("date");
-
-                    b.Property<string>("FotografYolu")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Irk")
                         .HasMaxLength(50)

@@ -19,7 +19,7 @@ public class Veteriner
     public string UzmanlikAlani { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "Geçerli bir telefon numarası giriniz.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "Telefon en fazla 20 karakter olabilir.")]
     [Display(Name = "Telefon")]
     public string? Telefon { get; set; }
 

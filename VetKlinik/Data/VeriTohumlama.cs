@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using VetKlinik.Models;
 
 namespace VetKlinik.Data;
@@ -6,8 +7,19 @@ namespace VetKlinik.Data;
 // Uygulama ilk açıldığında veritabanına olması gereken başlangıç verilerini ekler.
 public static class VeriTohumlama
 {
-    public const string AdminEposta = "b000000000@sakarya.edu.tr";
+    public const string AdminEposta = "b231210037@sakarya.edu.tr";
     public const string AdminSifre = "sau";
+
+    // Veritabanı yoksa oluşturur, uygulanmamış migration varsa uygular.
+    // Böylece projeyi indiren kişi "dotnet ef database update" yazmadan çalıştırabilir.
+    public static async Task VeritabaniniHazirlaAsync(IServiceProvider servisler)
+    {
+        using (var kapsam = servisler.CreateScope())
+        {
+            var context = kapsam.ServiceProvider.GetRequiredService<UygulamaDbContext>();
+            await context.Database.MigrateAsync();
+        }
+    }
 
     public static async Task RolleriVeAdminiOlusturAsync(IServiceProvider servisler)
     {

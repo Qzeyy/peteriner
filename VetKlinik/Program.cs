@@ -20,7 +20,11 @@ builder.Services.AddControllersWithViews(options =>
     // Hazır İngilizce doğrulama mesajlarının Türkçesi.
     options.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(alan => $"{alan} alanına geçerli bir sayı giriniz.");
     options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} alanı için geçerli değil.");
-    options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(alan => $"{alan} alanı zorunludur.");
+    options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(deger => "Bu alan zorunludur.");
+    options.ModelBindingMessageProvider.SetValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+    options.ModelBindingMessageProvider.SetUnknownValueIsInvalidAccessor(alan => $"{alan} alanı için girilen değer geçerli değil.");
+    options.ModelBindingMessageProvider.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+    options.ModelBindingMessageProvider.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");
 });
 
 // Veritabanı: bağlantı dizesi appsettings.json içindeki "DefaultConnection"dan okunur.
@@ -41,6 +45,7 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
         options.User.RequireUniqueEmail = true;
     })
     .AddEntityFrameworkStores<UygulamaDbContext>()
+    .AddErrorDescriber<TurkceKimlikHatalari>()
     .AddDefaultTokenProviders();
 
 // İş kuralları servisleri. MVC sayfaları, REST API ve MCP araçları aynı servisleri kullanır.
@@ -71,7 +76,9 @@ builder.Services.AddMcpServer()
 
 var app = builder.Build();
 
-// Uygulama açılırken rolleri, admin hesabını ve klinik bilgisini oluşturur (zaten varsa dokunmaz).
+// Uygulama açılırken önce veritabanını hazırlar, sonra rolleri, admin hesabını
+// ve klinik bilgisini oluşturur (zaten varsa dokunmaz).
+await VeriTohumlama.VeritabaniniHazirlaAsync(app.Services);
 await VeriTohumlama.RolleriVeAdminiOlusturAsync(app.Services);
 await VeriTohumlama.KlinikBilgisiniOlusturAsync(app.Services);
 
@@ -84,6 +91,13 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// 404 gibi içeriği boş cevaplarda kullanıcıya Türkçe bir sayfa göster.
+// REST API ve MCP JSON ile çalıştığı için onların cevaplarına dokunulmaz.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/mcp"),
+    sayfalar => sayfalar.UseStatusCodePagesWithReExecute("/Home/Durum", "?kod={0}"));
+
 app.UseRouting();
 
 // Önce "kimsin?" (Authentication), sonra "yetkin var mı?" (Authorization).

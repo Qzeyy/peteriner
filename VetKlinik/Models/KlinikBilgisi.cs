@@ -13,9 +13,11 @@ public class KlinikBilgisi : IValidatableObject
     [Display(Name = "Klinik Adı")]
     public string Ad { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Açılış saati zorunludur.")]
     [Display(Name = "Açılış Saati")]
     public TimeOnly AcilisSaati { get; set; }
 
+    [Required(ErrorMessage = "Kapanış saati zorunludur.")]
     [Display(Name = "Kapanış Saati")]
     public TimeOnly KapanisSaati { get; set; }
 

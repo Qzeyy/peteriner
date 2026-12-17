@@ -13,10 +13,12 @@ public class Hizmet
     public string Ad { get; set; } = string.Empty;
 
     // Randevu çakışma kontrolünde bu süre kullanılacak.
+    [Required(ErrorMessage = "Süre zorunludur.")]
     [Range(5, 480, ErrorMessage = "Süre 5 ile 480 dakika arasında olmalıdır.")]
     [Display(Name = "Süre (dakika)")]
     public int SureDakika { get; set; }
 
+    [Required(ErrorMessage = "Ücret zorunludur.")]
     [Range(0.01, 100000, ErrorMessage = "Ücret 0'dan büyük olmalıdır.")]
     [DataType(DataType.Currency)]
     [Display(Name = "Ücret (₺)")]

@@ -12,7 +12,9 @@
     </div>
     <div class="col-md-5 mb-3">
         <label asp-for="Tarih" class="form-label"></label>
-        <input asp-for="Tarih" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <input asp-for="Tarih" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+               max="@VetKlinik.Services.RandevuServisi.EnSonTarih().ToString("yyyy-MM-dd")"
+               data-msg-min="Geçmiş bir tarih seçilemez." data-msg-max="En fazla 1 yıl sonrasına randevu alınabilir." />
         <span asp-validation-for="Tarih" class="text-danger"></span>
     </div>
 </div>

@@ -36,10 +36,7 @@ public class RandevularController : ControllerBase
 
         if (tarih != null)
         {
-            // O günün başından ertesi günün başına kadar
-            var gunBasi = tarih.Value.ToDateTime(TimeOnly.MinValue);
-            var ertesiGun = gunBasi.AddDays(1);
-            sorgu = sorgu.Where(r => r.BaslangicZamani >= gunBasi && r.BaslangicZamani < ertesiGun);
+            sorgu = sorgu.Where(r => DateOnly.FromDateTime(r.BaslangicZamani) == tarih);
         }
 
         var randevular = await sorgu.OrderBy(r => r.BaslangicZamani).ToListAsync();

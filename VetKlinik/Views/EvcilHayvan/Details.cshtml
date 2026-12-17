@@ -2,14 +2,20 @@
 @using VetKlinik.Services
 @{
     ViewData["Title"] = Model.Ad;
+    var veterinerMi = User.IsInRole("Veteriner");
+    var muayeneler = (List<Randevu>)ViewBag.MuayeneGecmisi;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">@Model.Ad</h1>
-    <div>
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
-        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
-    </div>
+    @* Veteriner hastasının bilgilerini görür ama değiştiremez. *@
+    @if (!veterinerMi)
+    {
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+        </div>
+    }
 </div>
 
 <dl class="row">
@@ -34,7 +40,10 @@
 
 <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
     <h2 class="h5 mb-0">Aşı Kayıtları</h2>
-    <a asp-controller="AsiKaydi" asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-success">Aşı Ekle</a>
+    @if (!veterinerMi)
+    {
+        <a asp-controller="AsiKaydi" asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-success">Aşı Ekle</a>
+    }
 </div>
 
 @if (!Model.AsiKayitlari.Any())
@@ -75,8 +84,11 @@ else
                         <span class="badge @renk">@durum</span>
                     </td>
                     <td class="text-end">
-                        <a asp-controller="AsiKaydi" asp-action="Edit" asp-route-id="@asi.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
-                        <a asp-controller="AsiKaydi" asp-action="Delete" asp-route-id="@asi.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        @if (!veterinerMi)
+                        {
+                            <a asp-controller="AsiKaydi" asp-action="Edit" asp-route-id="@asi.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-controller="AsiKaydi" asp-action="Delete" asp-route-id="@asi.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        }
                     </td>
                 </tr>
             }
@@ -84,4 +96,41 @@ else
     </table>
 }
 
-<a asp-action="Index">&larr; Listeye Dön</a>
+<h2 class="h5 mt-4 mb-2">Muayene Geçmişi</h2>
+@if (!muayeneler.Any())
+{
+    <p class="text-muted">Henüz tamamlanmış muayene yok.</p>
+}
+else
+{
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th>Tarih</th>
+                <th>Hizmet</th>
+                <th>Veteriner</th>
+                <th>Muayene Notu</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var muayene in muayeneler)
+            {
+                <tr>
+                    <td>@muayene.BaslangicZamani.ToString("dd.MM.yyyy")</td>
+                    <td>@muayene.Hizmet?.Ad</td>
+                    <td>@muayene.Veteriner?.AdSoyad</td>
+                    <td style="white-space: pre-line">@muayene.MuayeneNotu</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (veterinerMi)
+{
+    <a asp-controller="Randevu" asp-action="Index">&larr; Randevulara Dön</a>
+}
+else
+{
+    <a asp-action="Index">&larr; Listeye Dön</a>
+}

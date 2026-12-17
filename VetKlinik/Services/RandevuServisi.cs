@@ -17,6 +17,12 @@ public class RandevuServisi
 
     private readonly UygulamaDbContext _context;
 
+    // Randevu en fazla 1 yıl sonrasına alınabilir.
+    public static DateOnly EnSonTarih()
+    {
+        return DateOnly.FromDateTime(DateTime.Today).AddYears(1);
+    }
+
     public RandevuServisi(UygulamaDbContext context)
     {
         _context = context;
@@ -27,6 +33,11 @@ public class RandevuServisi
     public async Task<List<UygunSaat>> UygunSaatleriGetir(int hizmetId, DateOnly tarih, int? haricRandevuId = null)
     {
         var uygunSaatler = new List<UygunSaat>();
+
+        if (tarih > EnSonTarih())
+        {
+            return uygunSaatler;
+        }
 
         var hizmet = await _context.Hizmetler.FindAsync(hizmetId);
         var klinik = await _context.KlinikBilgileri.FirstOrDefaultAsync();
@@ -125,7 +136,7 @@ public class RandevuServisi
 
     // Seçilen saat uygun değilse nedenini açıklayan bir metin, uygunsa null döner.
     // haricRandevuId: randevu düzenlenirken randevunun kendisiyle çakışması sayılmasın diye verilir.
-    public async Task<string?> CakismaNedeni(int veterinerId, int hizmetId, DateTime baslangic, int? haricRandevuId = null)
+    public async Task<string?> CakismaNedeni(int evcilHayvanId, int veterinerId, int hizmetId, DateTime baslangic, int? haricRandevuId = null)
     {
         var hizmet = await _context.Hizmetler.FindAsync(hizmetId);
         if (hizmet == null)
@@ -152,6 +163,11 @@ public class RandevuServisi
         if (baslangic <= DateTime.Now)
         {
             return "Geçmiş bir zamana randevu alınamaz.";
+        }
+
+        if (DateOnly.FromDateTime(baslangic) > EnSonTarih())
+        {
+            return "En fazla 1 yıl sonrasına randevu alınabilir.";
         }
 
         // Kural 2: Hekim bu hizmeti verebiliyor olmalı.
@@ -208,6 +224,18 @@ public class RandevuServisi
                    "arasında başka bir randevusu var.";
         }
 
+        // Kural 6: Aynı hayvanın o saatte başka bir hekimde randevusu olmamalı.
+        var hayvaninRandevusuVar = await _context.Randevular
+            .Where(r => r.EvcilHayvanId == evcilHayvanId)
+            .Where(r => r.Durum != RandevuDurumu.Reddedildi)
+            .Where(r => r.Id != haricRandevuId)
+            .AnyAsync(r => r.BaslangicZamani < bitis && baslangic < r.BitisZamani);
+
+        if (hayvaninRandevusuVar)
+        {
+            return "Evcil hayvanınızın bu saatte başka bir randevusu var.";
+        }
+
         return null;
     }
 
@@ -222,7 +250,7 @@ public class RandevuServisi
             return new RandevuSonucu { Basarili = false, Mesaj = "Evcil hayvan bulunamadı." };
         }
 
-        var neden = await CakismaNedeni(veterinerId, hizmetId, baslangic);
+        var neden = await CakismaNedeni(evcilHayvanId, veterinerId, hizmetId, baslangic);
         if (neden != null)
         {
             return new RandevuSonucu { Basarili = false, Mesaj = neden };
@@ -264,7 +292,7 @@ public class RandevuServisi
         }
 
         // Kendi eski saatiyle çakışması sayılmasın diye randevunun Id'si hariç tutulur.
-        var neden = await CakismaNedeni(veterinerId, hizmetId, baslangic, randevu.Id);
+        var neden = await CakismaNedeni(randevu.EvcilHayvanId, veterinerId, hizmetId, baslangic, randevu.Id);
         if (neden != null)
         {
             return new RandevuSonucu { Basarili = false, Mesaj = neden };

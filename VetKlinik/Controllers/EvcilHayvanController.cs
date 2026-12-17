@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
@@ -13,11 +14,13 @@ public class EvcilHayvanController : Controller
 {
     private readonly UygulamaDbContext _context;
     private readonly UserManager<Kullanici> _kullaniciYoneticisi;
+    private readonly AsiServisi _asiServisi;
 
-    public EvcilHayvanController(UygulamaDbContext context, UserManager<Kullanici> kullaniciYoneticisi)
+    public EvcilHayvanController(UygulamaDbContext context, UserManager<Kullanici> kullaniciYoneticisi, AsiServisi asiServisi)
     {
         _context = context;
         _kullaniciYoneticisi = kullaniciYoneticisi;
+        _asiServisi = asiServisi;
     }
 
     // GÜVENLİK: Giriş yapan kullanıcının görmeye yetkili olduğu hayvanlar.
@@ -49,6 +52,7 @@ public class EvcilHayvanController : Controller
     }
 
     // GET: /EvcilHayvan/Details/5
+    // Veteriner de kendi hastasının sayfasını görebilir ama değiştiremez.
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null)
@@ -56,15 +60,22 @@ public class EvcilHayvanController : Controller
             return NotFound();
         }
 
-        var hayvan = await ErisilebilirHayvanlar()
+        var hayvan = await _asiServisi.ErisilebilirHayvanlar(User)
             .Include(e => e.Sahip)
-            .Include(e => e.AsiKayitlari)
             .FirstOrDefaultAsync(e => e.Id == id);
 
         if (hayvan == null)
         {
             return NotFound();
         }
+
+        // Muayene geçmişi: hayvanın tamamlanmış randevuları, en yenisi önce.
+        ViewBag.MuayeneGecmisi = await _context.Randevular
+            .Include(r => r.Hizmet)
+            .Include(r => r.Veteriner)
+            .Where(r => r.EvcilHayvanId == id && r.Durum == RandevuDurumu.Tamamlandi)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .ToListAsync();
 
         return View(hayvan);
     }
@@ -178,7 +189,17 @@ public class EvcilHayvanController : Controller
             return NotFound();
         }
 
-        // Aşı kayıtları ve randevular da silinir (veritabanında Cascade kuralı var).
+        // Onaylanmış veya tamamlanmış randevusu olan hayvan silinemez;
+        // yoksa muayene geçmişi ve klinik geliri de kaybolurdu.
+        var randevusuVar = await _context.Randevular.AnyAsync(r => r.EvcilHayvanId == id &&
+            (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi));
+        if (randevusuVar)
+        {
+            TempData["Hata"] = $"{hayvan.Ad} için onaylanmış veya tamamlanmış randevu olduğu için silinemez.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Aşı kayıtları ve kalan randevular da silinir (veritabanında Cascade kuralı var).
         _context.EvcilHayvanlar.Remove(hayvan);
         await _context.SaveChangesAsync();
 

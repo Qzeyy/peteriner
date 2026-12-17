@@ -15,25 +15,23 @@ public class EvcilHayvan : IValidatableObject
 
     // Örnek: Kedi, Köpek, Kuş
     [Required(ErrorMessage = "Tür zorunludur.")]
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "Tür en fazla 50 karakter olabilir.")]
     [Display(Name = "Tür")]
     public string Tur { get; set; } = string.Empty;
 
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "Irk en fazla 50 karakter olabilir.")]
     [Display(Name = "Irk")]
     public string? Irk { get; set; }
 
+    [Required(ErrorMessage = "Doğum tarihi zorunludur.")]
     [DataType(DataType.Date)]
     [Display(Name = "Doğum Tarihi")]
     public DateOnly DogumTarihi { get; set; }
 
+    [Required(ErrorMessage = "Kilo zorunludur.")]
     [Range(0.01, 500, ErrorMessage = "Kilo 0 ile 500 arasında olmalıdır.")]
     [Display(Name = "Kilo (kg)")]
     public decimal Kilo { get; set; }
-
-    // İsteğe bağlı fotoğrafın wwwroot altındaki yolu.
-    [Display(Name = "Fotoğraf")]
-    public string? FotografYolu { get; set; }
 
     // Hayvanın sahibi (Kullanici tablosuna yabancı anahtar).
     // Formdan gelmez, sistem giriş yapan kullanıcıdan doldurur; bu yüzden form doğrulamasına girmez.
@@ -55,6 +53,13 @@ public class EvcilHayvan : IValidatableObject
         {
             hatalar.Add(new ValidationResult(
                 "Doğum tarihi bugünden sonra olamaz.",
+                new[] { nameof(DogumTarihi) }));
+        }
+
+        if (DogumTarihi < DateOnly.FromDateTime(DateTime.Today).AddYears(-100))
+        {
+            hatalar.Add(new ValidationResult(
+                "Doğum tarihi 100 yıldan eski olamaz.",
                 new[] { nameof(DogumTarihi) }));
         }
 

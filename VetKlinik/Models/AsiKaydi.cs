@@ -16,6 +16,7 @@ public class AsiKaydi : IValidatableObject
     [Display(Name = "Aşı Adı")]
     public string AsiAdi { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Aşının yapıldığı tarih zorunludur.")]
     [DataType(DataType.Date)]
     [Display(Name = "Yapıldığı Tarih")]
     public DateOnly YapildigiTarih { get; set; }
@@ -28,6 +29,13 @@ public class AsiKaydi : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var hatalar = new List<ValidationResult>();
+
+        if (YapildigiTarih > DateOnly.FromDateTime(DateTime.Today))
+        {
+            hatalar.Add(new ValidationResult(
+                "Aşının yapıldığı tarih bugünden sonra olamaz.",
+                new[] { nameof(YapildigiTarih) }));
+        }
 
         if (SonrakiDozTarihi.HasValue && SonrakiDozTarihi.Value <= YapildigiTarih)
         {

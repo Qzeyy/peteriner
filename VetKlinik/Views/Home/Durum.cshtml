@@ -1,0 +1,17 @@
+@model int
+@{
+    ViewData["Title"] = Model == 404 ? "Bulunamadı" : "İşlem Yapılamadı";
+}
+
+<h1 class="h3">@ViewData["Title"]</h1>
+
+@if (Model == 404)
+{
+    <p>Aradığınız sayfa veya kayıt bulunamadı ya da bu kaydı görme yetkiniz yok.</p>
+}
+else
+{
+    <p>İsteğiniz işlenemedi. Lütfen sayfayı yenileyip tekrar deneyin.</p>
+}
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ana Sayfaya Dön</a>

@@ -31,6 +31,11 @@ public class UygunSaatlerController : ControllerBase
             return BadRequest(new { mesaj = "Tarih gereklidir. Örnek: tarih=2026-12-21" });
         }
 
+        if (tarih > RandevuServisi.EnSonTarih())
+        {
+            return BadRequest(new { mesaj = "En fazla 1 yıl sonrasına randevu alınabilir." });
+        }
+
         var hizmet = await _context.Hizmetler.FindAsync(hizmetId);
         if (hizmet == null)
         {
